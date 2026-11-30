@@ -235,7 +235,7 @@ main{display:flex;flex-direction:column;margin:auto 0;min-height:0}
 .close:hover{background:#F7EDDD;color:#5E503F}
 .close:active{transform:scale(.95)}
 
-.sheet-body{padding:4px 18px 28px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sheet-body{padding:4px 18px 28px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-anchor:none}
 @media (min-width:760px){ .sheet-body{padding:4px 24px 30px} .sheet-head{padding:22px 24px 16px} }
 
 /* ── 패널 안쪽 ──────────────────────────── */
@@ -1134,6 +1134,7 @@ textarea::placeholder,input::placeholder{color:#B7A691}
   var isOpen = false;
   var currentRoom = null;
   var closeTimer = null;
+  var userScrolled = false;
 
   function setActive(key) {
     $$('.dock button').forEach(function (b) {
@@ -1165,14 +1166,21 @@ textarea::placeholder,input::placeholder{color:#B7A691}
     scrim.hidden = false;
     sheet.hidden = false;
     if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = null; }
+    body.scrollTop = 0;
     window.requestAnimationFrame(function () {
       window.requestAnimationFrame(function () {
         scrim.classList.add('show');
         sheet.classList.add('show');
+        body.scrollTop = 0;
       });
     });
     document.body.classList.add('locked');
     isOpen = true;
+    /* 패널이 올라오는 동안 브라우저가 스크롤을 옮기는 경우가 있어 한 번 더 맨 위로 */
+    [90, 250, 420].forEach(function (ms) {
+      window.setTimeout(function () { if (isOpen && body.scrollTop < 600 && !userScrolled) body.scrollTop = 0; }, ms);
+    });
+    userScrolled = false;
     window.setTimeout(function () { if (isOpen) closeBtn.focus({ preventScroll: true }); }, 60);
   }
 
@@ -1214,6 +1222,8 @@ textarea::placeholder,input::placeholder{color:#B7A691}
   });
 
   /* 모바일에서 아래로 밀어 닫기 */
+  body.addEventListener('touchstart', function () { userScrolled = true; }, { passive: true });
+  body.addEventListener('wheel', function () { userScrolled = true; }, { passive: true });
   var startY = null;
   var dragging = false;
   sheet.addEventListener('touchstart', function (e) {
